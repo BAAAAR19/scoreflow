@@ -2,8 +2,9 @@
 
 All numbers below are produced by the scripts in [`experiments/`](../experiments) and
 stored as JSON in [`results/`](../results), with library versions and dates recorded.
-Figures are re-drawn from those files with `make figures`. Runs used one Apple M1 CPU
-(8 GB). No GPU is needed, and the whole suite takes about 35 minutes.
+Figures are re-drawn from those files with `make figures` (CI does this on every push).
+Runs used one Apple M1 CPU (8 GB). No GPU is needed, and the whole suite takes about 35
+minutes.
 
 Derivations for every quantity are in [`theory.md`](theory.md).
 
@@ -11,34 +12,55 @@ Derivations for every quantity are in [`theory.md`](theory.md).
 
 ## Experiment 1: discretisation error, isolated
 
-**Question.** How does sampler error scale with compute when score error is exactly zero?
+**Question.** How does sampler error scale with compute when score error is exactly zero,
+and which integrator should be used when?
 
 **Setup.** 8-mode ring mixture, VP-SDE, $\varepsilon=10^{-3}$, exact score from the oracle.
 Starting points are drawn from the *exact* $p_T$, so prior mismatch is also zero.
-(a) Probability-flow ODE: mean pathwise error against a reference solved at tolerance
-$10^{-11}$ (2,048 trajectories). (b) Euler-Maruyama: weak error in $\mathbb E\|x\|^2$
-against the closed-form moment, with 400,000 paths.
+(a, b) Probability-flow ODE: mean pathwise error against a reference solved at tolerance
+$10^{-11}$ (2,048 trajectories), at equal budgets of score evaluations (NFE). The ring is run
+twice: with smooth modes (std 0.35) and with sharp modes (std 0.02). Sharp modes make the
+ODE **stiff** near $t=0$: the largest decay rate inside a component,
+$\kappa=\max_t f+g^2/(2(m^2c^2+s^2))$, rises from **3.9** to **118** (derivation in
+[theory §6](theory.md#6-numerical-integration)). (c) Euler-Maruyama: weak error in
+$\mathbb E\|x\|^2$ against the closed-form moment, with 400,000 paths.
 
 ![Experiment 1](figures/exp1_discretization.png)
 
-| integrator | fitted order (last 4 points) | theory | NFE to reach $10^{-4}$ error |
-|---|---|---|---|
-| Euler | **1.00** | 1 | > 512 |
-| Heun | **1.97** | 2 | ≈ 600 |
-| RK4 | **3.89** | 4 | ≈ 100 |
-| Dormand-Prince 5(4), adaptive | - | 5 | **≈ 80** |
-| Euler-Maruyama (weak) | **1.09** | 1 | - |
+| integrator | NFE / step | fitted order, smooth | fitted order, stiff | theory | NFE for $10^{-3}$, smooth | NFE for $10^{-3}$, stiff |
+|---|---|---|---|---|---|---|
+| Euler | 1 | **1.00** | 1.07 | 1 | ≈ 1,000 | ≈ 400 |
+| Heun | 2 | **1.97** | 2.08 | 2 | ≈ 180 | ≈ 340 |
+| RK4 | 4 | **3.76** | 3.27 | 4 | ≈ 45 | ≈ 220 |
+| Dormand-Prince 5(4), adaptive | 6 | - | - | 5 | ≈ 45 | ≈ 90 |
+| DDIM (exponential, order 1) | 1 | **1.00** | 1.01 | 1 | > 1,024 | ≈ 200 |
+| DPM-Solver++(2M), log-SNR grid | 1 | **1.98** | 1.94 | 2 | ≈ 130 | **≈ 32** |
+
+Orders are least-squares slopes over the four finest budgets (128-1,024 NFE). RK4's
+local rate is still rising there (error ratios 11.6, 13.9, 15.3 per halving, tending to 16).
+The stiff RK fits are pre-asymptotic for the same reason. NFE-to-accuracy values are
+log-log interpolated between measured budgets.
 
 **Findings.**
 * Every integrator converges at its theoretical rate on the actual diffusion ODE. This
-  validates both the integrators and the claim that the PF-ODE is smooth enough for
-  high-order methods.
-* The adaptive solver dominates at every accuracy below $10^{-3}$. At its loosest
-  tolerance ($10^{-2}$) it needs only 26 NFE.
+  validates the integrators and shows the PF-ODE is smooth enough for high-order methods.
+* **Smooth problem:** classical high order wins. RK4 and adaptive Dormand-Prince dominate
+  below $10^{-3}$, and the exponential integrators buy nothing: DDIM is about 2.8× *less*
+  accurate than Euler at equal NFE, and DPM-Solver++(2M) beats Heun by only about 2×.
+* **Stiff problem:** the ranking flips. At 16 NFE, Heun and RK4 are outside their stability
+  regions (errors 2.0 and 3.2, i.e. useless samples) while DPM-Solver++(2M) is already at
+  $4.5\times10^{-3}$. It reaches $10^{-3}$ with about **3× fewer** score evaluations than
+  adaptive Dormand-Prince and **7× fewer** than RK4. In the data-prediction form the stiff
+  linear part is integrated exactly, so stability no longer limits the step size.
+  Dormand-Prince stays robust because its controller detects the instability and shrinks
+  the step, at the price of cost.
+* This is consistent with exponential integrators being the default in practical diffusion
+  sampling: image distributions concentrate near low-dimensional sets, which resembles the
+  sharp-mode regime of panel (b) far more than the smooth regime of panel (a).
 * Euler-Maruyama needs about 500 steps to bring the second-moment bias down to the
-  Monte Carlo noise floor of 400k samples (dashed line). The deterministic sampler is
-  far more compute-efficient *when the score is exact*. Experiment 3 shows this is not
-  the whole story once the score is learned.
+  Monte Carlo noise floor of 400k samples (dashed line); its weak order is **1.09**. The
+  deterministic samplers are far more compute-efficient *when the score is exact*.
+  Experiment 3 shows this is not the whole story once the score is learned.
 
 ## Experiment 2: exact likelihoods and trace estimation
 
@@ -130,7 +152,7 @@ PF-ODE with one Rademacher probe per image. Experiment 2 shows its noise is abou
 network (width 512, 4 blocks, no dropout) for a fixed 20,000 steps and evaluated only the
 final weights. It reached **1.01 bits/dim on training data but 2.86 on test**, *worse*
 than the GMM. The memorisation check flagged it: 46% of generated samples were closer to
-a training image than 95% of real test images are (Mann-Whitney $ppprox10^{-61}$). With
+a training image than 95% of real test images are (Mann-Whitney $p\approx10^{-61}$). With
 1,222 training images an over-parameterised score network simply memorises the
 empirical distribution; recall that the optimal score of an empirical distribution
 reproduces the training points exactly. The raw numbers are kept in

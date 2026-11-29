@@ -20,9 +20,10 @@ ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
 FIGURES = ROOT / "docs" / "figures"
 
-# Categorical slots in fixed order (validated for CVD separation on the light surface).
-SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
-MARKERS = ["o", "s", "^", "D"]  # secondary encoding so identity is never colour-alone
+# Categorical slots in fixed order (validated for CVD separation on the light surface;
+# slots 3-5 sit below 3:1 contrast, so every series also carries a marker and a legend).
+SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300"]
+MARKERS = ["o", "s", "^", "D", "v", "P"]  # secondary encoding so identity is never colour-alone
 SURFACE, INK, INK_2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
 SEQ_BLUE = ["#cde2fb", "#86b6ef", "#3987e5", "#1c5cab", "#0d366b"]
 

@@ -7,6 +7,8 @@
   (Song et al., 2021, Alg. 1), step size set by a target signal-to-noise ratio.
 * :func:`probability_flow` - the deterministic probability-flow ODE solved with any
   integrator from :mod:`scoreflow.ode`.
+* :func:`dpm_solver` - exponential integrator for the probability-flow ODE (DDIM at
+  order 1, DPM-Solver++(2M) at order 2), one score evaluation per step.
 * :func:`tweedie_denoise` - posterior-mean denoising ``E[x_0 | x_t]`` via Tweedie's formula.
 
 A *score function* is any callable ``score_fn(x, t) -> grad_x log p_t(x)`` with ``t`` of
@@ -16,6 +18,7 @@ shape ``(B,)``; both :class:`scoreflow.gmm.DiffusedGMM` and the networks of
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 
 import torch
@@ -24,7 +27,15 @@ from torch import Tensor
 from .ode import ODEStats, dopri5, fixed_step
 from .sde import LinearSDE, broadcast_to
 
-__all__ = ["ScoreFn", "euler_maruyama", "predictor_corrector", "probability_flow", "tweedie_denoise"]
+__all__ = [
+    "ScoreFn",
+    "dpm_solver",
+    "euler_maruyama",
+    "predictor_corrector",
+    "probability_flow",
+    "solver_grid",
+    "tweedie_denoise",
+]
 
 ScoreFn = Callable[[Tensor, Tensor], Tensor]
 
@@ -126,6 +137,73 @@ def probability_flow(
     if method == "dopri5":
         return dopri5(field, x_T, sde.T, eps, rtol=rtol, atol=atol)
     return fixed_step(field, x_T, sde.T, eps, n_steps, method=method)
+
+
+def solver_grid(sde: LinearSDE, n_steps: int, eps: float, grid: str) -> Tensor:
+    """Decreasing float64 time grid ``T = t_0 > ... > t_N = eps`` on the CPU.
+
+    ``grid="uniform"`` is uniform in ``t``; ``grid="logsnr"`` is uniform in the half
+    log-SNR ``lambda(t)``, which concentrates steps near ``t = 0`` where the score is sharp.
+    """
+    if n_steps < 1:
+        raise ValueError("n_steps must be >= 1")
+    if grid == "uniform":
+        return torch.linspace(sde.T, eps, n_steps + 1, dtype=torch.float64)
+    if grid == "logsnr":
+        ends = torch.tensor([sde.T, eps], dtype=torch.float64)
+        lam_T, lam_eps = sde.half_log_snr(ends).tolist()
+        ts = sde.time_from_half_log_snr(torch.linspace(lam_T, lam_eps, n_steps + 1, dtype=torch.float64))
+        ts[0], ts[-1] = sde.T, eps  # pin the end points exactly
+        return ts
+    raise ValueError(f"unknown grid {grid!r}; expected 'uniform' or 'logsnr'")
+
+
+@torch.no_grad()
+def dpm_solver(
+    sde: LinearSDE,
+    score_fn: ScoreFn,
+    x_T: Tensor,
+    n_steps: int,
+    *,
+    order: int = 2,
+    grid: str = "logsnr",
+    eps: float = 1e-3,
+) -> tuple[Tensor, ODEStats]:
+    """Exponential integrator for the probability-flow ODE (DPM-Solver++; Lu et al., 2022).
+
+    Write ``alpha = m(t)``, ``sigma = s(t)``, ``lambda = log(alpha/sigma)`` and the
+    data prediction ``D(x, t) = (x + sigma^2 score) / alpha`` (Tweedie). In ``lambda`` the
+    PF-ODE is semi-linear, and variation of constants gives the *exact* step
+
+    .. math:: x_t = \\frac{\\sigma_t}{\\sigma_s} x_s
+                    + \\sigma_t \\int_{\\lambda_s}^{\\lambda_t} e^{\\lambda} D(x_\\lambda)\\, d\\lambda ,
+
+    so only ``D`` is approximated. ``order=1`` freezes ``D`` over the step, which is
+    exactly deterministic DDIM. ``order=2`` (the "2M" multistep variant) extrapolates
+    ``D`` linearly in ``lambda`` from the previous step. Both cost **one score
+    evaluation per step**, against two for Heun and four for RK4.
+    """
+    if order not in (1, 2):
+        raise ValueError("order must be 1 or 2")
+    ts = solver_grid(sde, n_steps, eps, grid)
+    alpha = sde.mean_coef(ts).tolist()
+    sigma = sde.std(ts).tolist()
+    lam = sde.half_log_snr(ts).tolist()
+    x = x_T
+    d_prev: Tensor | None = None
+    h_prev = 0.0
+    for i in range(n_steps):
+        tb = torch.full((x.shape[0],), float(ts[i]), dtype=x.dtype, device=x.device)
+        d = (x + sigma[i] ** 2 * score_fn(x, tb)) / alpha[i]
+        h = lam[i + 1] - lam[i]  # > 0: lambda grows as t runs backwards
+        if order == 2 and d_prev is not None:
+            half_inv_r = 0.5 * h / h_prev
+            d_eff = (1.0 + half_inv_r) * d - half_inv_r * d_prev
+        else:
+            d_eff = d
+        x = (sigma[i + 1] / sigma[i]) * x - alpha[i + 1] * math.expm1(-h) * d_eff
+        d_prev, h_prev = d, h
+    return x, ODEStats(nfe=n_steps, accepted=n_steps)
 
 
 @torch.no_grad()

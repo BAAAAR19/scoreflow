@@ -180,7 +180,7 @@ $D\log(2/17)$, so reported bits/dim are **upper bounds** on the discrete code le
 
 **Fixed step.** Euler, Heun and RK4 have global orders 1, 2, 4.
 `test_fixed_step_convergence_order` fits the slope of log-error against log-step on a
-linear system with a `matrix_exp` reference. Experiment 1 recovers 1.00, 1.97 and 3.89 on
+linear system with a `matrix_exp` reference. Experiment 1 recovers 1.00, 1.97 and 3.76 (the local rate still rising towards 4) on
 the probability-flow ODE itself.
 
 **Dormand-Prince 5(4).** This 7-stage embedded pair is FSAL: the last stage is the first
@@ -203,6 +203,40 @@ cost roughly 10x more steps.
 **Euler-Maruyama** has strong order $\tfrac12$ and weak order 1 for smooth coefficients.
 Experiment 1(b) measures weak order 1.09 on $\mathbb E\|x\|^2$ against the closed-form moment,
 with an explicit Monte Carlo noise floor.
+
+**Exponential integrators (DDIM, DPM-Solver++).** Write $\alpha_t=m(t)$, $\sigma_t=s(t)$ and
+$\lambda_t=\log(\alpha_t/\sigma_t)$, half the log-SNR. From the moment ODEs,
+$\lambda'(t)=f-(s^2)'/(2s^2)=-g^2/(2s^2)<0$, so $\lambda$ is a valid (reversed) time variable.
+With the data prediction $D(x,t)=(x+\sigma_t^2\nabla\log p_t(x))/\alpha_t$ (Tweedie's
+posterior mean), the PF-ODE becomes
+
+$$\frac{dx}{d\lambda}=\frac{\sigma'_\lambda}{\sigma_\lambda}\,x+\sigma_\lambda e^{\lambda}D(x,\lambda)
+\quad\Longrightarrow\quad
+x_t=\frac{\sigma_t}{\sigma_s}x_s+\sigma_t\int_{\lambda_s}^{\lambda_t}e^{\lambda}D(x_\lambda,\lambda)\,d\lambda$$
+
+by variation of constants (Lu et al., 2022). The linear part is integrated **exactly**; only
+$D$ is approximated. Freezing $D$ over the step gives, with $h=\lambda_t-\lambda_s$,
+
+$$x_t=\frac{\sigma_t}{\sigma_s}x_s+\alpha_t\big(1-e^{-h}\big)D(x_s,s),$$
+
+which is algebraically identical to deterministic DDIM (Song, Meng & Ermon, 2021). The
+second-order multistep variant (DPM-Solver++(2M)) replaces $D(x_s,s)$ by the linear
+extrapolation $(1+\tfrac{1}{2r})D_s-\tfrac{1}{2r}D_{\rm prev}$ with $r=h_{\rm prev}/h$. Both use
+**one** score evaluation per step. The step sizes are chosen uniform in $\lambda$, which
+`time_from_half_log_snr` inverts by bisection (monotonicity makes this globally convergent).
+
+*Why this matters: stiffness.* Inside one mixture component of standard deviation $c$, the
+PF-ODE field is linear with slope $\kappa(t)=f(t)+g(t)^2/\big(2(m^2c^2+s^2)\big)$. For sharp
+modes $\kappa$ is large near $t=\varepsilon$ (Experiment 1: $\kappa_{\max}\approx 3.9$ for
+$c=0.35$, but $\approx 118$ for $c=0.02$), and explicit Runge-Kutta methods are unstable
+unless $h\kappa$ stays inside their stability region (about 2 for Heun, 2.8 for RK4). In
+the $D$-parameterisation that stiff component sits in the exactly integrated linear term,
+and $D\approx$ the component mean varies slowly, so the exponential integrator stays
+accurate at step sizes where RK4 diverges.
+
+*Tests:* $\lambda'=-g^2/(2s^2)$ by autograd; bisection inverts $\lambda$ to $10^{-12}$; for
+point-mass data $D$ is constant, so **one step** of either order reproduces the exact flow
+map; empirical orders 1 and 2 for all three SDEs; and stability where RK4 fails.
 
 ## 7. Statistical evaluation
 
@@ -242,9 +276,13 @@ density and the PF-ODE model likelihood.
 * Gretton, A., Borgwardt, K., Rasch, M., Schölkopf, B., & Smola, A. (2012). A kernel two-sample test. *JMLR*, 13.
 * Gustafsson, K. (1991). Control theoretic techniques for stepsize selection in explicit Runge-Kutta methods. *ACM TOMS*, 17(4).
 * Hairer, E., Nørsett, S. P., & Wanner, G. (1993). *Solving Ordinary Differential Equations I* (2nd ed.). Springer.
+* Hochbruck, M., & Ostermann, A. (2010). Exponential integrators. *Acta Numerica*, 19.
 * Hutchinson, M. F. (1990). A stochastic estimator of the trace of the influence matrix for Laplacian smoothing splines. *Comm. Statist. Simulation Comput.*, 19(2).
 * Karras, T., Aittala, M., Aila, T., & Laine, S. (2022). Elucidating the design space of diffusion-based generative models. *NeurIPS*.
 * Kloeden, P. E., & Platen, E. (1992). *Numerical Solution of Stochastic Differential Equations*. Springer.
+* Lu, C., Zhou, Y., Bao, F., Chen, J., Li, C., & Zhu, J. (2022). DPM-Solver: A fast ODE solver for diffusion probabilistic model sampling in around 10 steps. *NeurIPS*.
+* Lu, C., Zhou, Y., Bao, F., Chen, J., Li, C., & Zhu, J. (2022). DPM-Solver++: Fast solver for guided sampling of diffusion probabilistic models. arXiv:2211.01095.
+* Song, J., Meng, C., & Ermon, S. (2021). Denoising diffusion implicit models. *ICLR*.
 * Song, Y., Sohl-Dickstein, J., Kingma, D. P., Kumar, A., Ermon, S., & Poole, B. (2021). Score-based generative modeling through stochastic differential equations. *ICLR*.
 * Song, Y., Durkan, C., Murray, I., & Ermon, S. (2021). Maximum likelihood training of score-based diffusion models. *NeurIPS*.
 * Székely, G. J., & Rizzo, M. L. (2013). Energy statistics: A class of statistics based on distances. *J. Stat. Plann. Inference*, 143(8).

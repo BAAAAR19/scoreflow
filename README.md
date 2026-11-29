@@ -27,15 +27,16 @@ DSM objectives, an adaptive Runge-Kutta solver with PI step control, the reverse
 probability-flow samplers, exact and Hutchinson likelihoods, and the kernel two-sample
 tests.
 
-<p align="center"><img src="docs/figures/exp1_discretization.png" width="90%" alt="Convergence of ODE and SDE samplers with the exact score: Euler, Heun, RK4 and Dormand-Prince reach orders 1, 2, 4 and 5; Euler-Maruyama has weak order 1."></p>
+<p align="center"><img src="docs/figures/exp1_discretization.png" width="90%" alt="Convergence of ODE and SDE samplers with the exact score. On smooth modes RK4 and Dormand-Prince are most efficient; on sharp, stiff modes explicit Runge-Kutta is unstable at low cost and DPM-Solver++(2M) is most efficient. Euler-Maruyama has weak order 1."></p>
 
 ## Headline results
 
 | claim | measured | where |
 |---|---|---|
 | PF-ODE likelihood equals the analytic density, given the exact score | max error **6.7 × 10⁻¹¹ nats** at tol 10⁻¹⁰ | Exp. 2 |
-| Integrators converge at their theoretical orders *on the diffusion ODE* | Euler **1.00**, Heun **1.97**, RK4 **3.89**; EM weak order **1.09** | Exp. 1 |
-| Adaptive Dormand-Prince is the cheapest route to accuracy | ~80 NFE for 10⁻⁴ pathwise error (RK4: ~100, Heun: ~600) | Exp. 1 |
+| Integrators converge at their theoretical orders *on the diffusion ODE* | Euler **1.00**, Heun **1.97**, RK4 **3.76** (still rising), DDIM **1.00**, DPM-Solver++(2M) **1.98**; EM weak order **1.09** | Exp. 1 |
+| On smooth data, classical high order wins | Dormand-Prince and RK4 ~45 NFE for 10⁻³ error; DDIM ~2.8× worse than Euler | Exp. 1 |
+| On sharp-mode (stiff) data, the exponential integrator wins | DPM-Solver++(2M) ~**32 NFE** for 10⁻³ (Dormand-Prince ~90, RK4 ~220); RK4 and Heun unstable at 16 NFE | Exp. 1 |
 | Rademacher probes beat Gaussian probes for trace estimation | lower variance at every $d\in\{2,\dots,64\}$; bias within noise | Exp. 2 |
 | Likelihood weighting + importance sampling fixes the small-$t$ score | **~17× lower** score error at $t=10^{-3}$ | Exp. 3 |
 | ...but does not lower the PF-ODE KL at a fixed budget | an honest negative result, explained in the report | Exp. 3 |
@@ -50,10 +51,10 @@ Full write-up: **[docs/report.md](docs/report.md)**. Every derivation: **[docs/t
 | area | what is implemented and verified |
 |---|---|
 | **Applied mathematics** | Itô SDEs and their transition kernels, Anderson's time reversal, the Fokker-Planck equation (checked numerically), the instantaneous change of variables |
-| **Numerical analysis** | Euler/Heun/RK4, embedded Dormand-Prince 5(4) with FSAL, Hairer's initial step and a PI controller; order conditions checked in exact rational arithmetic |
+| **Numerical analysis** | Euler/Heun/RK4, embedded Dormand-Prince 5(4) with FSAL, Hairer's initial step and a PI controller; order conditions checked in exact rational arithmetic; exponential integrators (DDIM, DPM-Solver++(2M)) on log-SNR grids, and a stiffness analysis showing where explicit RK fails |
 | **Statistics** | unbiased MMD² U-statistic and a finite-sample-valid permutation test (type-I error and power tested), Hutchinson estimator variance theory, unbiased KL estimation, χ² goodness of fit, stratified and importance sampling |
 | **Machine learning** | train/validation/test protocol with early stopping and a memorisation test, denoising score matching (Vincent's equivalence verified to 3%), maximum-likelihood weighting, noise parameterisation, input preconditioning, FiLM residual MLPs, Fourier time features, EMA, warm-up and cosine schedule |
-| **Engineering** | typed (`mypy --strict`), 113 tests including property-based tests (Hypothesis), deterministic training, CPU/CUDA/MPS device-agnostic, CI matrix, REUSE-compliant licensing |
+| **Engineering** | typed (`mypy --strict`), 145 tests including property-based tests (Hypothesis) at 97% branch coverage (CI floor 95%), deterministic training, CPU/CUDA/MPS device-agnostic, CI matrix with wheel build and clean-install check, pre-commit, REUSE-compliant licensing |
 
 ## Install
 
@@ -77,6 +78,7 @@ from scoreflow import (
     TrainConfig,
     train,
     probability_flow,
+    dpm_solver,
     log_likelihood,
     mmd_permutation_test,
 )
@@ -91,9 +93,11 @@ cfg = TrainConfig(steps=8000, weighting="likelihood", importance_sampling=True)
 data32 = data.to(torch.float32)
 ema = train(model, lambda n, g: data32.sample(n, generator=g), cfg).ema_model
 
-# 2) sample with the adaptive probability-flow ODE
+# 2) sample with the adaptive probability-flow ODE...
 x, stats = probability_flow(sde, ema, sde.prior_sample((2000, 2)))
 print("score evaluations:", stats.nfe)
+# ...or with a 20-step exponential integrator (DPM-Solver++(2M), 20 score evaluations)
+x_fast, _ = dpm_solver(sde, ema, sde.prior_sample((2000, 2)), 20)
 
 # 3) evaluate: exact model likelihood and a two-sample test against the truth
 eps = 1e-3
@@ -112,7 +116,7 @@ print("MMD p-value:", mmd_permutation_test(x, ref).p_value)
 | [`sde.py`](src/scoreflow/sde.py) | `VPSDE`, `SubVPSDE`, `VESDE`: closed-form $m(t)$, $s(t)$, reverse and probability-flow drifts |
 | [`gmm.py`](src/scoreflow/gmm.py) | `GaussianMixture`, `DiffusedGMM`: the analytic oracle (Cholesky-stable, batched over per-sample $t$) |
 | [`ode.py`](src/scoreflow/ode.py) | `fixed_step` (Euler/Heun/RK4), `dopri5` (adaptive 5(4), PI control) |
-| [`samplers.py`](src/scoreflow/samplers.py) | Euler-Maruyama, predictor-corrector (Langevin), probability flow, Tweedie denoising |
+| [`samplers.py`](src/scoreflow/samplers.py) | Euler-Maruyama, predictor-corrector (Langevin), probability flow, DDIM / DPM-Solver++(2M) exponential integrators, Tweedie denoising |
 | [`likelihood.py`](src/scoreflow/likelihood.py) | PF-ODE log-likelihood with exact or Hutchinson divergence; bits/dim |
 | [`losses.py`](src/scoreflow/losses.py) | DSM with `sigma2`/`likelihood` weighting, stratified and importance-sampled $t$ |
 | [`nets.py`](src/scoreflow/nets.py) | Fourier time embedding, FiLM residual MLP, noise-prediction `ScoreModel` |
@@ -127,6 +131,7 @@ The test suite ([`tests/`](tests)) checks mathematics, not just shapes:
 * the oracle against the **Fokker-Planck equation** (finite differences in $t$, autograd in $x$);
 * the Dormand-Prince tableau against the **Runge-Kutta order conditions** (exact fractions);
 * empirical **convergence orders** of every integrator, and the $\text{tol}^{-1/5}$ cost law;
+* the log-SNR identity $\lambda'=-g^2/2s^2$, and the **one-step exactness** of DDIM/DPM-Solver for point-mass data;
 * the **DSM = ESM + const** identity by Monte Carlo with common random numbers;
 * **exact likelihoods** for VP, sub-VP and VE SDEs to $10^{-5}$ nats, and unbiasedness of Hutchinson;
 * the closed-form **Hutchinson variances** $2\|J\|_F^2$ and $2(\|J\|_F^2-\sum J_{ii}^2)$;
@@ -143,7 +148,7 @@ make figures     # re-draw figures from results/*.json only
 
 | script | what it measures | runtime (M1 CPU) |
 |---|---|---|
-| [`exp1_discretization.py`](experiments/exp1_discretization.py) | strong/weak error vs. compute with the exact score | ~6 min |
+| [`exp1_discretization.py`](experiments/exp1_discretization.py) | strong/weak error vs. compute with the exact score; smooth and stiff regimes; six integrators | ~7 min |
 | [`exp2_likelihood.py`](experiments/exp2_likelihood.py) | likelihood exactness; Hutchinson bias and variance vs. $d$ | ~1 min |
 | [`exp3_learned_2d.py`](experiments/exp3_learned_2d.py) | learned vs. exact score; KL, MMD, outliers, mode χ² (3 seeds) | ~10 min |
 | [`exp4_digits.py`](experiments/exp4_digits.py) | 64-d digits: fit/val/test protocol, early stopping, bits/dim against Gaussian and GMM baselines, memorisation check | ~15 min |

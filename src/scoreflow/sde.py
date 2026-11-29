@@ -104,6 +104,32 @@ class LinearSDE(ABC):
         sq = x.flatten(1).pow(2).sum(1)
         return -0.5 * sq / self.prior_std**2 - d * (math.log(self.prior_std) + 0.5 * math.log(2 * math.pi))
 
+    # ------------------------------------------------------------------ log-SNR time
+    def half_log_snr(self, t: Tensor) -> Tensor:
+        """``lambda(t) = log(m(t) / s(t))``, half the log signal-to-noise ratio.
+
+        It is strictly decreasing, ``lambda'(t) = -g(t)^2 / (2 s(t)^2) < 0``, and it is the
+        natural time variable of the probability-flow ODE: in ``lambda`` the linear part
+        integrates exactly (see :func:`scoreflow.samplers.dpm_solver`).
+        """
+        return torch.log(self.mean_coef(t)) - torch.log(self.std(t))
+
+    def time_from_half_log_snr(self, lam: Tensor, *, iters: int = 80) -> Tensor:
+        """Invert :meth:`half_log_snr` on ``(0, T]`` by vectorised bisection in float64.
+
+        Monotonicity makes bisection globally convergent; 80 halvings of ``[0, T]`` reach
+        float64 resolution. Values outside ``[lambda(T), inf)`` are clamped to ``T``.
+        """
+        lam64 = lam.detach().cpu().double()  # MPS has no float64: move first, then cast
+        lo = torch.zeros_like(lam64)
+        hi = torch.full_like(lam64, self.T)
+        for _ in range(iters):
+            mid = 0.5 * (lo + hi)
+            above = self.half_log_snr(mid) > lam64  # lambda(mid) too large -> t must grow
+            lo = torch.where(above, mid, lo)
+            hi = torch.where(above, hi, mid)
+        return (0.5 * (lo + hi)).to(lam.device, lam.dtype)
+
 
 class VPSDE(LinearSDE):
     """Variance-preserving SDE (the continuous-time limit of DDPM).

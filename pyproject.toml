@@ -65,3 +65,8 @@ ignore_missing_imports = true
 [tool.coverage.run]
 source = ["scoreflow"]
 branch = true
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError"]
