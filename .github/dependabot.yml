@@ -4,7 +4,13 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: monthly
+    # Lower bounds state the oldest supported version; only raise one when a newer
+    # release is actually required, never just because a newer one exists.
+    versioning-strategy: increase-if-necessary
