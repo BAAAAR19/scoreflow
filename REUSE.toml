@@ -1,0 +1,25 @@
+version = 1
+SPDX-PackageName = "scoreflow"
+SPDX-PackageSupplier = "Aymen Abderrahim Benamour"
+SPDX-PackageDownloadLocation = "https://github.com/BAAAAR19/scoreflow"
+
+# Prose documentation, figures and experiment results: Creative Commons Attribution 4.0.
+[[annotations]]
+path = ["README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "docs/**", "results/**"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Aymen Abderrahim Benamour"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# The NOTICE file and citation metadata travel with the Apache-2.0 code.
+[[annotations]]
+path = ["NOTICE", "CITATION.cff"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Aymen Abderrahim Benamour"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Trivial configuration files: dedicated to the public domain.
+[[annotations]]
+path = [".gitignore", ".gitattributes", ".github/**", "src/scoreflow/py.typed", ".pre-commit-config.yaml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Aymen Abderrahim Benamour"
+SPDX-License-Identifier = "CC0-1.0"

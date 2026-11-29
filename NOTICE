@@ -1,0 +1,29 @@
+scoreflow
+Copyright 2026 Aymen Abderrahim Benamour
+
+This product includes software developed by Aymen Abderrahim Benamour
+(https://github.com/BAAAAR19/scoreflow).
+
+Licensing summary
+-----------------
+* Source code (src/, tests/, experiments/, build configuration) is licensed under the
+  Apache License, Version 2.0. See LICENSE or LICENSES/Apache-2.0.txt.
+* Documentation, figures and experiment results (README.md, docs/, results/ and the
+  other prose files listed in REUSE.toml) are licensed under the Creative Commons
+  Attribution 4.0 International license. See LICENSES/CC-BY-4.0.txt.
+* Trivial configuration files are dedicated to the public domain under CC0-1.0.
+  See LICENSES/CC0-1.0.txt.
+
+Every file's license is recorded machine-readably, either in an SPDX header or in
+REUSE.toml, following the REUSE Specification 3.3 (https://reuse.software).
+
+Third-party data
+----------------
+Experiment 4 loads the "Optical Recognition of Handwritten Digits" dataset through
+scikit-learn's load_digits(). The dataset is NOT redistributed in this repository.
+Source: E. Alpaydin and C. Kaynak, UCI Machine Learning Repository (1998),
+https://doi.org/10.24432/C50P49, licensed CC BY 4.0.
+
+No third-party source code is included in this repository. Runtime dependencies
+(PyTorch, NumPy, SciPy, scikit-learn, Matplotlib) are installed separately and are
+governed by their own licenses.

@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "scoreflow: score-based diffusion via SDEs, verified against an analytic oracle"
+type: software
+authors:
+  - family-names: "Benamour"
+    given-names: "Aymen Abderrahim"
+version: 0.1.0
+date-released: "2026-11-29"
+license: Apache-2.0
+repository-code: "https://github.com/BAAAAR19/scoreflow"
+keywords:
+  - diffusion models
+  - score matching
+  - stochastic differential equations
+  - probability-flow ODE
+  - kernel two-sample test
+  - numerical analysis
+abstract: >-
+  A from-scratch PyTorch library for score-based generative modelling with
+  linear SDEs (VP, sub-VP, VE): denoising score matching with likelihood
+  weighting and importance sampling, Euler-Maruyama, predictor-corrector and
+  probability-flow samplers, an adaptive Dormand-Prince 5(4) solver, exact and
+  Hutchinson likelihoods, and finite-sample-valid MMD permutation tests. All
+  components are verified against closed-form Gaussian-mixture marginals.
