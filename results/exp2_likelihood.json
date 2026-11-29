@@ -1,0 +1,245 @@
+{
+  "environment": {
+    "torch": "2.15.0",
+    "python": "3.14.0",
+    "machine": "arm64",
+    "processor": "arm",
+    "date": "2026-11-29"
+  },
+  "exactness": {
+    "VP": [
+      {
+        "tol": 0.001,
+        "nfe": 62,
+        "max_abs_error": 0.032874679990603894
+      },
+      {
+        "tol": 0.0001,
+        "nfe": 86,
+        "max_abs_error": 0.0014911166422626465
+      },
+      {
+        "tol": 1e-05,
+        "nfe": 128,
+        "max_abs_error": 7.23682120140623e-05
+      },
+      {
+        "tol": 1e-06,
+        "nfe": 212,
+        "max_abs_error": 2.1901393099099664e-06
+      },
+      {
+        "tol": 1e-07,
+        "nfe": 302,
+        "max_abs_error": 1.846392940763053e-07
+      },
+      {
+        "tol": 1e-08,
+        "nfe": 452,
+        "max_abs_error": 1.0558060203891273e-08
+      },
+      {
+        "tol": 1e-09,
+        "nfe": 686,
+        "max_abs_error": 7.741967067431688e-10
+      },
+      {
+        "tol": 1e-10,
+        "nfe": 1052,
+        "max_abs_error": 6.731148971539369e-11
+      }
+    ],
+    "sub-VP": [
+      {
+        "tol": 0.001,
+        "nfe": 80,
+        "max_abs_error": 0.022368841906023285
+      },
+      {
+        "tol": 0.0001,
+        "nfe": 104,
+        "max_abs_error": 0.0022093374700702384
+      },
+      {
+        "tol": 1e-05,
+        "nfe": 146,
+        "max_abs_error": 8.79152210684353e-05
+      },
+      {
+        "tol": 1e-06,
+        "nfe": 218,
+        "max_abs_error": 3.216137708150768e-06
+      },
+      {
+        "tol": 1e-07,
+        "nfe": 326,
+        "max_abs_error": 2.5683468951598343e-07
+      },
+      {
+        "tol": 1e-08,
+        "nfe": 488,
+        "max_abs_error": 1.1807006039532553e-08
+      },
+      {
+        "tol": 1e-09,
+        "nfe": 722,
+        "max_abs_error": 6.749107939185706e-10
+      },
+      {
+        "tol": 1e-10,
+        "nfe": 1118,
+        "max_abs_error": 9.970779757395576e-11
+      }
+    ],
+    "VE": [
+      {
+        "tol": 0.001,
+        "nfe": 68,
+        "max_abs_error": 0.006990755594627807
+      },
+      {
+        "tol": 0.0001,
+        "nfe": 104,
+        "max_abs_error": 0.0018294895666333133
+      },
+      {
+        "tol": 1e-05,
+        "nfe": 140,
+        "max_abs_error": 7.658280811906337e-05
+      },
+      {
+        "tol": 1e-06,
+        "nfe": 224,
+        "max_abs_error": 4.291943469958426e-06
+      },
+      {
+        "tol": 1e-07,
+        "nfe": 356,
+        "max_abs_error": 3.257692160474335e-07
+      },
+      {
+        "tol": 1e-08,
+        "nfe": 506,
+        "max_abs_error": 3.3826021095251235e-08
+      },
+      {
+        "tol": 1e-09,
+        "nfe": 734,
+        "max_abs_error": 2.655035302723263e-09
+      },
+      {
+        "tol": 1e-10,
+        "nfe": 1124,
+        "max_abs_error": 2.1883916900833356e-10
+      }
+    ]
+  },
+  "hutchinson": {
+    "n_points": 64,
+    "n_probes": 16,
+    "rows": [
+      {
+        "dim": 2,
+        "rademacher": {
+          "bias": 0.030962599743712897,
+          "bias_se": 0.03408145848713359,
+          "per_point_std_nats": 1.0102139808383854,
+          "per_point_std_bits_per_dim": 0.7287153501961185,
+          "nfe": 140
+        },
+        "gaussian": {
+          "bias": -0.012826929958532617,
+          "bias_se": 0.05802201323461529,
+          "per_point_std_nats": 1.556860097613349,
+          "per_point_std_bits_per_dim": 1.1230371710923432,
+          "nfe": 164
+        }
+      },
+      {
+        "dim": 4,
+        "rademacher": {
+          "bias": 0.0730324714263196,
+          "bias_se": 0.05359255465279287,
+          "per_point_std_nats": 1.640418360158011,
+          "per_point_std_bits_per_dim": 0.5916558582957919,
+          "nfe": 224
+        },
+        "gaussian": {
+          "bias": -0.00547862921599622,
+          "bias_se": 0.06261200757491987,
+          "per_point_std_nats": 1.9094731185204237,
+          "per_point_std_bits_per_dim": 0.6886968497000499,
+          "nfe": 224
+        }
+      },
+      {
+        "dim": 8,
+        "rademacher": {
+          "bias": 0.09170767845876643,
+          "bias_se": 0.07220120592680605,
+          "per_point_std_nats": 2.2249261541148164,
+          "per_point_std_bits_per_dim": 0.4012362411106999,
+          "nfe": 260
+        },
+        "gaussian": {
+          "bias": -0.032122371448035536,
+          "bias_se": 0.08948272387010299,
+          "per_point_std_nats": 2.703799708620107,
+          "per_point_std_bits_per_dim": 0.4875948038979066,
+          "nfe": 260
+        }
+      },
+      {
+        "dim": 16,
+        "rademacher": {
+          "bias": -0.15141572028980305,
+          "bias_se": 0.10420490639211524,
+          "per_point_std_nats": 3.2549891203910803,
+          "per_point_std_bits_per_dim": 0.2934972913834838,
+          "nfe": 236
+        },
+        "gaussian": {
+          "bias": 0.058121011791048574,
+          "bias_se": 0.11195188287486854,
+          "per_point_std_nats": 3.436617071535317,
+          "per_point_std_bits_per_dim": 0.3098744004086471,
+          "nfe": 236
+        }
+      },
+      {
+        "dim": 32,
+        "rademacher": {
+          "bias": -0.11230881371287224,
+          "bias_se": 0.13857518394632934,
+          "per_point_std_nats": 4.328714342022944,
+          "per_point_std_bits_per_dim": 0.1951567098331698,
+          "nfe": 236
+        },
+        "gaussian": {
+          "bias": 0.36476534568754426,
+          "bias_se": 0.15319555195463497,
+          "per_point_std_nats": 4.7480055485075985,
+          "per_point_std_bits_per_dim": 0.21406012684203735,
+          "nfe": 230
+        }
+      },
+      {
+        "dim": 64,
+        "rademacher": {
+          "bias": -0.04066777414725323,
+          "bias_se": 0.20219537935096005,
+          "per_point_std_nats": 6.3045898867031935,
+          "per_point_std_bits_per_dim": 0.142118758818522,
+          "nfe": 248
+        },
+        "gaussian": {
+          "bias": -0.09820674246277664,
+          "bias_se": 0.21436427996649868,
+          "per_point_std_nats": 6.679626577610669,
+          "per_point_std_bits_per_dim": 0.15057287716420362,
+          "nfe": 218
+        }
+      }
+    ]
+  }
+}

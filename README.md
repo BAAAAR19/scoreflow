@@ -40,7 +40,8 @@ tests.
 | Likelihood weighting + importance sampling fixes the small-$t$ score | **~17× lower** score error at $t=10^{-3}$ | Exp. 3 |
 | ...but does not lower the PF-ODE KL at a fixed budget | an honest negative result, explained in the report | Exp. 3 |
 | With learned scores, the SDE sampler is more robust than the ODE | 1.5-2.5× fewer tail outliers | Exp. 3 |
-| A 64-d image density model beats classical baselines | see the bits/dim table | Exp. 4 |
+| A 64-d diffusion model beats classical density estimators on held-out digits | **2.33** bits/dim vs GMM 2.69, Gaussian 2.94 | Exp. 4 |
+| ...but only after validation-based early stopping; the first run memorised | train 1.01 / test 2.86 bits/dim, caught by a nearest-neighbour test | Exp. 4 |
 
 Full write-up: **[docs/report.md](docs/report.md)**. Every derivation: **[docs/theory.md](docs/theory.md)**.
 
@@ -51,8 +52,8 @@ Full write-up: **[docs/report.md](docs/report.md)**. Every derivation: **[docs/t
 | **Applied mathematics** | Itô SDEs and their transition kernels, Anderson's time reversal, the Fokker-Planck equation (checked numerically), the instantaneous change of variables |
 | **Numerical analysis** | Euler/Heun/RK4, embedded Dormand-Prince 5(4) with FSAL, Hairer's initial step and a PI controller; order conditions checked in exact rational arithmetic |
 | **Statistics** | unbiased MMD² U-statistic and a finite-sample-valid permutation test (type-I error and power tested), Hutchinson estimator variance theory, unbiased KL estimation, χ² goodness of fit, stratified and importance sampling |
-| **Machine learning** | denoising score matching (Vincent's equivalence verified to 3%), maximum-likelihood weighting, noise parameterisation, input preconditioning, FiLM residual MLPs, Fourier time features, EMA, warm-up and cosine schedule |
-| **Engineering** | typed (`mypy --strict`), 112 tests including property-based tests (Hypothesis), deterministic training, CPU/CUDA/MPS device-agnostic, CI matrix, REUSE-compliant licensing |
+| **Machine learning** | train/validation/test protocol with early stopping and a memorisation test, denoising score matching (Vincent's equivalence verified to 3%), maximum-likelihood weighting, noise parameterisation, input preconditioning, FiLM residual MLPs, Fourier time features, EMA, warm-up and cosine schedule |
+| **Engineering** | typed (`mypy --strict`), 113 tests including property-based tests (Hypothesis), deterministic training, CPU/CUDA/MPS device-agnostic, CI matrix, REUSE-compliant licensing |
 
 ## Install
 
@@ -145,7 +146,7 @@ make figures     # re-draw figures from results/*.json only
 | [`exp1_discretization.py`](experiments/exp1_discretization.py) | strong/weak error vs. compute with the exact score | ~6 min |
 | [`exp2_likelihood.py`](experiments/exp2_likelihood.py) | likelihood exactness; Hutchinson bias and variance vs. $d$ | ~1 min |
 | [`exp3_learned_2d.py`](experiments/exp3_learned_2d.py) | learned vs. exact score; KL, MMD, outliers, mode χ² (3 seeds) | ~10 min |
-| [`exp4_digits.py`](experiments/exp4_digits.py) | 64-d digits: test bits/dim against Gaussian and GMM baselines; memorisation check | ~20 min |
+| [`exp4_digits.py`](experiments/exp4_digits.py) | 64-d digits: fit/val/test protocol, early stopping, bits/dim against Gaussian and GMM baselines, memorisation check | ~15 min |
 
 Raw results, with environment metadata, are in [`results/`](results).
 

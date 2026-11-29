@@ -37,7 +37,7 @@ from typing import Any
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
-from _common import INK, INK_2, MARKERS, RESULTS, SERIES, label_end, save_fig, save_json, setup_style
+from _common import INK, INK_2, MARKERS, RESULTS, SERIES, save_fig, save_json, setup_style
 from scipy import stats as sps
 from sklearn.mixture import GaussianMixture as SkGMM
 
@@ -177,8 +177,8 @@ def run(steps: int, eval_every: int, n_samples: int, seed: int) -> dict[str, Any
 
 def plot(res: dict[str, Any]) -> None:
     setup_style()
-    fig = plt.figure(figsize=(11.5, 3.9))
-    gs = fig.add_gridspec(1, 3, width_ratios=[0.9, 1.1, 1.25], wspace=0.42)
+    fig = plt.figure(figsize=(12.5, 3.9))
+    gs = fig.add_gridspec(1, 3, width_ratios=[0.9, 1.1, 1.25], wspace=0.62)
 
     ax = fig.add_subplot(gs[0])
     lv = np.array(res["samples"]["levels"]).reshape(8, 8, 8, 8)
@@ -204,11 +204,10 @@ def plot(res: dict[str, Any]) -> None:
         ax.plot(st_, va, color=SERIES[i], marker=MARKERS[i], markersize=4, label=f"{label}: validation")
         ax.plot(st_, fi, color=SERIES[i], ls="--", lw=1.4, label=f"{label}: training")
         ax.axvline(m["best_step"], color=SERIES[i], lw=0.8, alpha=0.5)
-        label_end(ax, st_[-1], va[-1], label)
     ax.set_xlabel("training step")
     ax.set_ylabel("bits / dim")
     ax.set_title("(b) Early stopping on validation")
-    ax.legend(loc="upper right", fontsize=7.5)
+    ax.legend(loc="center right", fontsize=7.5)
 
     ax = fig.add_subplot(gs[2])
     entries = [
@@ -229,6 +228,7 @@ def plot(res: dict[str, Any]) -> None:
     ax.set_xlabel("test bits / dim (lower is better, 95% CI)")
     ax.set_xlim(0, max(vals) * 1.2)
     ax.grid(axis="y", visible=False)
+    ax.set_axisbelow(True)
     ax.set_title("(c) Held-out likelihood")
     save_fig(fig, "exp4_digits")
 

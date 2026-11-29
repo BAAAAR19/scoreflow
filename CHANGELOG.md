@@ -15,3 +15,10 @@ All notable changes are documented here. The format follows
 - Denoising score matching with σ²- and likelihood-weighting, stratified and importance-sampled time.
 - Unbiased MMD² with a finite-sample-valid permutation test, energy distance, sliced W₂.
 - Four reproducible experiments and a full theory write-up.
+- Validation-based early stopping (`train(..., evaluate=...)`) and dropout in `ResidualMLP`.
+- Device-agnostic random draws: every function runs on CPU, CUDA and Apple MPS tensors.
+
+### Fixed (found in code review, before release)
+- MMD median-heuristic bandwidth was computed from a prefix of the pooled sample (all `x`
+  for n ≥ 2000), which made the permutation test's kernel depend on group labels.
+- Permutation statistics are now accumulated in float64; the bandwidth is floored for collapsed samples.
