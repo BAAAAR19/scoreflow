@@ -1,13 +1,22 @@
+<div align="center">
+
 # scoreflow
+
+### Test diffusion against the exact answer.
 
 **Score-based diffusion models via SDEs, built from first principles and verified against an analytic oracle.**
 
 [![CI](https://github.com/BAAAAR19/scoreflow/actions/workflows/ci.yml/badge.svg)](https://github.com/BAAAAR19/scoreflow/actions/workflows/ci.yml)
-[![License: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue.svg)](LICENSE)
-[![Docs: CC BY 4.0](https://img.shields.io/badge/docs-CC%20BY%204.0-lightgrey.svg)](LICENSES/CC-BY-4.0.txt)
-[![REUSE compliant](https://img.shields.io/badge/REUSE-3.3%20compliant-green.svg)](https://reuse.software)
-[![Python ≥3.10](https://img.shields.io/badge/python-%E2%89%A53.10-blue.svg)](pyproject.toml)
-[![mypy strict](https://img.shields.io/badge/mypy-strict-blue.svg)](pyproject.toml)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-from_scratch-EE4C2C?logo=pytorch&logoColor=white)
+![Types](https://img.shields.io/badge/mypy-strict-2a6db0)
+[![REUSE](https://img.shields.io/badge/REUSE-3.3_compliant-23a67a)](https://reuse.software)
+[![License](https://img.shields.io/badge/code-Apache--2.0-23a67a)](LICENSE)
+[![Docs license](https://img.shields.io/badge/docs-CC_BY_4.0-6e7681)](LICENSES/CC-BY-4.0.txt)
+
+[Quick start](#quick-start) · [Headline results](#headline-results) · [Report](docs/report.md) · [Theory](docs/theory.md)
+
+</div>
 
 Most diffusion-model code is judged by looking at samples. This repository judges it
 against closed-form ground truth instead. Gaussian mixtures stay Gaussian mixtures
@@ -28,6 +37,19 @@ probability-flow samplers, exact and Hutchinson likelihoods, and the kernel two-
 tests.
 
 <p align="center"><img src="docs/figures/exp1_discretization.png" width="90%" alt="Convergence of ODE and SDE samplers with the exact score. On smooth modes RK4 and Dormand-Prince are most efficient; on sharp, stiff modes explicit Runge-Kutta is unstable at low cost and DPM-Solver++(2M) is most efficient. Euler-Maruyama has weak order 1."></p>
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Gaussian mixture data] --> B[Linear SDE]
+    B --> C[Exact density and score]
+    B --> D[Learned score network]
+    C --> E[ODE and SDE samplers]
+    D --> E
+    C --> F[Error against ground truth]
+    E --> F
+```
 
 ## Headline results
 
